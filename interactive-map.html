@@ -792,6 +792,24 @@ button, input, select, textarea, .kbd-hint kbd,
 .map-license p, .map-license ul { margin: 3px 0; }
 .map-license ul { padding-inline-start: 18px; }
 .map-license-link, .map-license a { color: var(--accent); text-underline-offset: 2px; }
+.viewbtns > summary {
+  padding: 6px 10px;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.viewbtns[open] > summary { border-bottom: 1px solid var(--line); }
+.viewbtns:not([open]) > .viewbtns-content { display: none; }
+@media (max-width: 960px) {
+  .map-tools .viewbtns { display: block; }
+  .map-tools .viewbtns[open] > .viewbtns-content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    align-items: center;
+  }
+}
 </style>
 </head>
 <body>
@@ -917,6 +935,7 @@ const englishText = new Map([
   ['미분류', 'Unclassified'],
   ['세계 전체 보기 (W)', 'Show the world map (W)'],
   ['전체 지도', 'World map'],
+  ['지도 메뉴', 'Map controls'],
   ['현재 단계 화면으로 복귀 (R)', 'Return to the current step view (R)'],
   ['단계 화면', 'Step view'],
   ['지도 위 지점 이름 표시 전환', 'Toggle site names on the map'],
@@ -1376,14 +1395,28 @@ document.getElementById('btnTheme').onclick = () => {
 // Bottom-left control
 let forceSiteLabels = null; // null = auto (on in country-site steps & zoom >= 7), true = always on, false = off
 const ViewCtl = L.Control.extend({onAdd(){
-  const d = L.DomUtil.create('div', 'leaflet-bar viewbtns');
+  const d = L.DomUtil.create('details', 'leaflet-bar viewbtns');
+  d.open = true;
   d.innerHTML =
+    '<summary>지도 메뉴</summary><div class="viewbtns-content">' +
     '<a id="btnQa" title="Q&A 요약 대시보드 (S)">Q&amp;A 요약</a>' +
     '<a id="btnInfo" title="DB 구성과 해석 기준 (I)">DB 정보</a>' +
     '<a id="btnWorld" title="세계 전체 보기 (W)">전체 지도</a>' +
     '<a id="btnStep" title="현재 단계 화면으로 복귀 (R)" style="display:none">단계 화면</a>' +
     '<a id="btnSiteLbl" title="지도 위 지점 이름 표시 전환">지점명: 자동</a>' +
-    '<select id="vsel" title="한 바이러스의 검출 지점 모두 보기"></select>';
+    '<select id="vsel" title="한 바이러스의 검출 지점 모두 보기"></select></div>';
+  const summary = d.querySelector('summary');
+  d.addEventListener('toggle', layoutLabels);
+  d.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && d.open) {
+      event.stopPropagation();
+      d.open = false;
+      summary.focus();
+    }
+    if (event.target === summary && ['Enter', ' '].includes(event.key)) {
+      event.stopPropagation();
+    }
+  });
   L.DomEvent.disableClickPropagation(d);
   L.DomEvent.disableScrollPropagation(d);
   d.querySelector('#btnQa').onclick = () => toggleQa();
