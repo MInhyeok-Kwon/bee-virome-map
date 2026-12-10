@@ -712,6 +712,53 @@ button, input, select, textarea, .kbd-hint kbd,
     gap: 5px;
   }
 }
+.qa-grid2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.qa-grid2 .bar-row {
+  grid-template-columns: minmax(0, 29%) minmax(0, 1fr) minmax(0, 36%);
+  gap: clamp(4px, 1vw, 8px);
+}
+
+.bar-row > span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.bar-row > span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.qa-matrix-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.qa-matrix-scroll > .mat-tbl {
+  min-width: 530px;
+}
+
+@media (max-width: 760px) {
+  .qa-grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  #dbinfo table {
+    table-layout: fixed;
+  }
+
+  #dbinfo th, #dbinfo td {
+    padding: 6px 5px;
+    overflow-wrap: anywhere;
+  }
+
+  #dbinfo th:nth-child(1) { width: 26%; }
+  #dbinfo th:nth-child(2) { width: 24%; }
+}
 </style>
 </head>
 <body>
@@ -2605,6 +2652,7 @@ document.getElementById('storyStart').onclick = startStory;
 document.addEventListener('keydown', e => {
   if (['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.target.matches('[data-language-toggle]') && ['Enter', ' '].includes(e.key)) return;
+  if (e.target.closest('.qa-matrix-scroll') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
   if (e.key === 's' || e.key === 'S') { toggleQa(); return; }
   if (e.key === 'i' || e.key === 'I') { toggleInfo(); return; }
   if (e.key === 'Escape' && qaOpen()) { toggleQa(false); return; }
@@ -2683,12 +2731,12 @@ function renderQa(){
     const hOrder = ['South Korea','Thailand','Uzbekistan','Pakistan','Bangladesh'];
     const hShort = ['한국','태국','우즈벡','파키스탄','방글라'];
     bodyHtml = `<div class="sub" style="margin-bottom:8px">전체 126종 중 <b>${S.nShared}종</b>이 2개국 이상에서 공통 검출, ${S.nSingleCountry}종은 단일 국가 검출입니다. 행을 누르면 대시보드가 닫히고 해당 바이러스의 전 세계 분포 지도로 바로 이동합니다.</div>
-      <table class="mat-tbl"><thead><tr><th>바이러스</th><th>전체 학명</th>${hShort.map(h=>`<th style="text-align:center">${h}</th>`).join('')}<th style="text-align:right">국/지점</th></tr></thead><tbody>` +
+      <div class="qa-matrix-scroll" tabindex="0" role="region" aria-labelledby="qaSharedTab"><table class="mat-tbl"><thead><tr><th>바이러스</th><th>전체 학명</th>${hShort.map(h=>`<th style="text-align:center">${h}</th>`).join('')}<th style="text-align:right">국/지점</th></tr></thead><tbody>` +
       S.shared.map(x => {
         const vm = vmeta(x.v);
         const cells = hOrder.map(h => `<td class="c-dot">${x.c.includes(h) ? '●' : '<span style="color:var(--line)">·</span>'}</td>`).join('');
         return `<tr class="clickable" data-qv="${esc(x.v)}"><td><b>${esc(x.v)}</b></td><td class="sub">${esc(vm.full||'')}</td>${cells}<td class="nw" style="text-align:right"><b>${x.nC}국</b> · ${x.nS}</td></tr>`;
-      }).join('') + `</tbody></table>`;
+      }).join('') + `</tbody></table></div>`;
   } else if (qaTab === 'stats') {
     const totId = S.idBins.ge97 + S.idBins.r90 + S.idBins.r80 + S.idBins.lt80;
     const idRows = [
@@ -2755,7 +2803,7 @@ function renderQa(){
       `<button class="closebtn" id="qaClose">닫기 ×</button>` +
     `</div>` +
     `<div class="qa-tabs">` +
-      `<button class="qa-tab${qaTab==='shared'?' on':''}" data-t="shared">다국가 공유 바이러스 (${S.nShared}종)</button>` +
+      `<button class="qa-tab${qaTab==='shared'?' on':''}" id="qaSharedTab" data-t="shared">다국가 공유 바이러스 (${S.nShared}종)</button>` +
       `<button class="qa-tab${qaTab==='stats'?' on':''}" data-t="stats">동일성 · 숙주 · DB 편향</button>` +
       `<button class="qa-tab${qaTab==='lsv'?' on':''}" data-t="lsv">Chapter 3: 글로벌 LSV (${D.lsv.total})</button>` +
     `</div>` +
